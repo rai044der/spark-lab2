@@ -1,0 +1,31 @@
+services:
+  spark-master:
+    image: apache/spark:3.5.0-scala2.12-java11-python3-ubuntu
+    container_name: spark-master
+    ports:
+      - "8080:8080"  # Веб-интерфейс Spark Master
+      - "7077:7077"  # Порт для подключения воркеров
+    volumes:
+      - ./app:/opt/spark/work-dir/app
+      - ./data:/opt/spark/work-dir/data
+    environment:
+      - SPARK_MASTER_HOST=spark-master
+      - SPARK_MODE=master
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master -h spark-master
+
+  spark-worker:
+    image: apache/spark:3.5.0-scala2.12-java11-python3-ubuntu
+    container_name: spark-worker
+    depends_on:
+      - spark-master
+    volumes:
+      - ./app:/opt/spark/work-dir/app
+      - ./data:/opt/spark/work-dir/data
+    environment:
+      - SPARK_MASTER=spark://spark-master:7077
+      - SPARK_WORKER_CORES=1
+      - SPARK_WORKER_MEMORY=1G
+      - SPARK_MODE=worker
+    command: >
+      /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
